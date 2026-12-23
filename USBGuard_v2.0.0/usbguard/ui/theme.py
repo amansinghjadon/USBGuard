@@ -1,64 +1,68 @@
-"""Preserved `cyber_navy` (and `slate_dark`) themes + ttk styling for USBGuard."""
+"""Industrial Graphite & Emerald themes + modern ttk styling for USBGuard."""
 
 from __future__ import annotations
 
 import tkinter as tk
 from tkinter import ttk
 
+_GRAPHITE_EMERALD: dict[str, str] = {
+    "bg_root": "#0E1114",
+    "bg_sidebar": "#12161A",
+    "bg_header": "#12161A",
+    "bg_card": "#161B20",
+    "bg_card_alt": "#1B2128",
+    "bg_input": "#0C0F12",
+    "bg_nav_active": "#182924",
+    "bg_row_even": "#151A1F",
+    "bg_row_odd": "#181E24",
+    "bg_row_sel": "#1C342D",
+    "border": "#262E36",
+    "text_primary": "#EDF2F7",
+    "text_secondary": "#9AA5B1",
+    "text_muted": "#687482",
+    "accent_cyan": "#10B981",       # Emerald primary accent across views
+    "accent_cyan_dark": "#14332A",
+    "accent_blue": "#38BDF8",
+    "accent_green": "#10B981",
+    "accent_green_bg": "#122E25",
+    "accent_amber": "#E5A024",
+    "accent_amber_bg": "#302512",
+    "accent_red": "#DC4C4C",
+    "accent_red_bg": "#33181A",
+    "btn_dark_text": "#0A110E",
+    "btn_light_text": "#F8FAFC",
+}
+
 THEMES: dict[str, dict[str, str]] = {
-    "cyber_navy": {
-        "bg_root": "#09111F",
-        "bg_sidebar": "#0D1729",
-        "bg_header": "#0B1526",
-        "bg_card": "#101E33",
-        "bg_card_alt": "#0C1829",
-        "bg_input": "#0A1424",
-        "bg_nav_active": "#113A4E",
-        "bg_row_even": "#0E1A2D",
-        "bg_row_odd": "#122138",
-        "bg_row_sel": "#154B63",
-        "border": "#1F3552",
-        "text_primary": "#E6EEF8",
-        "text_secondary": "#94A8C2",
-        "text_muted": "#6D83A1",
-        "accent_cyan": "#1CC8DC",
-        "accent_cyan_dark": "#0F3D4B",
-        "accent_blue": "#3898FF",
-        "accent_green": "#2EC47E",
-        "accent_green_bg": "#11382C",
-        "accent_amber": "#F2AA2E",
-        "accent_amber_bg": "#3A2B12",
-        "accent_red": "#EF5350",
-        "accent_red_bg": "#3A1719",
-        "btn_dark_text": "#06111B",
-        "btn_light_text": "#FFFFFF",
-    },
+    "graphite_emerald": _GRAPHITE_EMERALD,
+    # Existing saved settings using 'cyber_navy' automatically get the upgraded palette
+    "cyber_navy": _GRAPHITE_EMERALD,
     "slate_dark": {
-        "bg_root": "#11161D",
-        "bg_sidebar": "#161D26",
-        "bg_header": "#141B23",
-        "bg_card": "#1B2430",
-        "bg_card_alt": "#161E28",
-        "bg_input": "#0F151C",
-        "bg_nav_active": "#1E3B4A",
-        "bg_row_even": "#18202B",
-        "bg_row_odd": "#1D2735",
-        "bg_row_sel": "#234C61",
-        "border": "#2B384A",
-        "text_primary": "#E8EDF2",
-        "text_secondary": "#9BA9BA",
-        "text_muted": "#728196",
-        "accent_cyan": "#22B8CF",
-        "accent_cyan_dark": "#15363E",
-        "accent_blue": "#4DABF7",
-        "accent_green": "#37B27A",
-        "accent_green_bg": "#143528",
-        "accent_amber": "#F59F00",
-        "accent_amber_bg": "#38280E",
-        "accent_red": "#E8594F",
-        "accent_red_bg": "#391819",
-        "btn_dark_text": "#0B1117",
-        "btn_light_text": "#FFFFFF",
+        "bg_root": "#121417",
+        "bg_sidebar": "#171A1E",
+        "bg_header": "#171A1E",
+        "bg_card": "#1C2026",
+        "bg_card_alt": "#22272E",
+        "bg_input": "#0F1114",
+        "bg_nav_active": "#1E2B38",
+        "bg_row_even": "#1A1E24",
+        "bg_row_odd": "#1E232A",
+        "bg_row_sel": "#233A4D",
+        "border": "#2C333D",
+        "text_primary": "#EAEEF3",
+        "text_secondary": "#9BA5B2",
+        "text_muted": "#6B7685",
+        "accent_cyan": "#38BDF8",
+        "accent_cyan_dark": "#163042",
+        "accent_blue": "#60A5FA",
+        "accent_green": "#22C55E",
+        "accent_green_bg": "#142E20",
+        "accent_amber": "#EAB308",
+        "accent_amber_bg": "#332810",
+        "accent_red": "#E05252",
+        "accent_red_bg": "#36191B",
+        "btn_dark_text": "#0B0E11",
+        "btn_light_text": "#F8FAFC",
     },
 }
 
@@ -66,12 +70,12 @@ FONT_FAMILY = "Segoe UI"
 FONT_MONO = "Consolas"
 
 
-def get_palette(theme_name: str = "cyber_navy") -> dict[str, str]:
-    return THEMES.get(theme_name, THEMES["cyber_navy"])
+def get_palette(theme_name: str = "graphite_emerald") -> dict[str, str]:
+    return THEMES.get(theme_name, THEMES["graphite_emerald"])
 
 
-def apply_ttk_theme(root: tk.Misc, theme_name: str = "cyber_navy") -> dict[str, str]:
-    """Configure crisp dark ttk styles across tables, scrollbars, and inputs."""
+def apply_ttk_theme(root: tk.Misc, theme_name: str = "graphite_emerald") -> dict[str, str]:
+    """Configure crisp matte dark ttk styles across tables, scrollbars, and inputs."""
     p = get_palette(theme_name)
     style = ttk.Style(root)
     try:
@@ -79,13 +83,17 @@ def apply_ttk_theme(root: tk.Misc, theme_name: str = "cyber_navy") -> dict[str, 
     except tk.TclError:
         pass
 
+    # Remove dated 3D sunken border around Treeview tables
+    style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
+
     style.configure(
         "Treeview",
         background=p["bg_row_even"],
         foreground=p["text_primary"],
         fieldbackground=p["bg_row_even"],
         borderwidth=0,
-        rowheight=28,
+        relief="flat",
+        rowheight=34,
         font=(FONT_FAMILY, 9),
     )
     style.map(
@@ -96,27 +104,28 @@ def apply_ttk_theme(root: tk.Misc, theme_name: str = "cyber_navy") -> dict[str, 
     style.configure(
         "Treeview.Heading",
         background=p["bg_card_alt"],
-        foreground=p["accent_cyan"],
+        foreground=p["text_secondary"],
         relief="flat",
-        borderwidth=1,
+        borderwidth=0,
         font=(FONT_FAMILY, 9, "bold"),
-        padding=(8, 6),
+        padding=(10, 8),
     )
     style.map(
         "Treeview.Heading",
         background=[("active", p["border"])],
+        foreground=[("active", p["text_primary"])],
     )
 
     style.configure(
         "Dark.TCombobox",
         fieldbackground=p["bg_input"],
-        background=p["bg_card"],
+        background=p["bg_card_alt"],
         foreground=p["text_primary"],
-        arrowcolor=p["accent_cyan"],
+        arrowcolor=p["text_secondary"],
         bordercolor=p["border"],
         lightcolor=p["border"],
         darkcolor=p["border"],
-        padding=4,
+        padding=5,
     )
     style.map(
         "Dark.TCombobox",
@@ -129,15 +138,17 @@ def apply_ttk_theme(root: tk.Misc, theme_name: str = "cyber_navy") -> dict[str, 
     style.configure(
         "Dark.Vertical.TScrollbar",
         background=p["border"],
-        troughcolor=p["bg_card_alt"],
-        bordercolor=p["bg_card_alt"],
-        arrowcolor=p["text_secondary"],
+        troughcolor=p["bg_card"],
+        bordercolor=p["bg_card"],
+        arrowcolor=p["text_muted"],
+        relief="flat",
     )
     style.configure(
         "Dark.Horizontal.TScrollbar",
         background=p["border"],
-        troughcolor=p["bg_card_alt"],
-        bordercolor=p["bg_card_alt"],
-        arrowcolor=p["text_secondary"],
+        troughcolor=p["bg_card"],
+        bordercolor=p["bg_card"],
+        arrowcolor=p["text_muted"],
+        relief="flat",
     )
     return p

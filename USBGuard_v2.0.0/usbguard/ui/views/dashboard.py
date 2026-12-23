@@ -1,4 +1,4 @@
-"""Dashboard view: 4 KPI cards, live USB monitoring table, distribution, and feed."""
+"""Dashboard view: 8-Port Hardware Map, 4 KPI cards, live registry, distribution, and feed."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from usbguard.ui.theme import FONT_FAMILY, FONT_MONO
 from usbguard.ui.views.base import BaseView
 from usbguard.ui.widgets import (
     ScrollableFrame,
+    USBPortMapWidget,
     create_kpi_card,
     create_table,
     make_button,
@@ -23,19 +24,30 @@ from usbguard.ui.widgets import (
 
 class DashboardView(BaseView):
     title = "Dashboard"
-    subtitle = "Overview & live telemetry"
+    subtitle = "Hardware port map & live USB telemetry"
 
     def __init__(self, parent: tk.Misc, app) -> None:
         super().__init__(parent, app)
         p = self.palette
         self._devices_by_iid: dict[str, USBDevice] = {}
+        self._iid_by_instance_key: dict[str, str] = {}
 
         scroll = ScrollableFrame(self, bg=p["bg_root"])
         scroll.pack(fill=tk.BOTH, expand=True)
         body = tk.Frame(scroll.inner, bg=p["bg_root"], padx=18, pady=14)
         body.pack(fill=tk.BOTH, expand=True)
 
-        # Row 1: 4 responsive KPI cards
+        # Row 1: 8-Port Hardware Architecture Map
+        self.port_map = USBPortMapWidget(
+            body,
+            palette=p,
+            port_count=8,
+            on_select=self._select_device_in_table,
+            on_inspect=self.app.open_device_details,
+        )
+        self.port_map.pack(fill=tk.X, pady=(0, 14))
+
+        # Row 2: 4 responsive KPI cards
         kpi_row = tk.Frame(body, bg=p["bg_root"])
         kpi_row.pack(fill=tk.X, pady=(0, 14))
         for i in range(4):
@@ -58,7 +70,7 @@ class DashboardView(BaseView):
         c3.grid(row=0, column=2, sticky="nsew", padx=4)
         c4.grid(row=0, column=3, sticky="nsew", padx=(8, 0))
 
-        # Row 2: Live USB Device Monitoring Card
+        # Row 3: Connected Hardware Registry Card
         live_card = tk.Frame(
             body,
             bg=p["bg_card"],
@@ -73,17 +85,16 @@ class DashboardView(BaseView):
         toolbar.pack(fill=tk.X, pady=(0, 10))
         tk.Label(
             toolbar,
-            text="LIVE USB DEVICE MONITORING",
+            text="CONNECTED HARDWARE REGISTRY",
             bg=p["bg_card"],
             fg=p["text_primary"],
-            font=(FONT_FAMILY, 10, "bold"),
+            font=(FONT_FAMILY, 9, "bold"),
         ).pack(side=tk.LEFT, padx=(0, 10))
 
-        # Right controls packed cleanly to prevent clipping
         ctrl = tk.Frame(toolbar, bg=p["bg_card"])
         ctrl.pack(side=tk.RIGHT)
 
-        tk.Label(ctrl, text="Search:", bg=p["bg_card"], fg=p["text_secondary"], font=(FONT_FAMILY, 9)).pack(
+        tk.Label(ctrl, text="Search:", bg=p["bg_card"], fg=p["text_secondary"], font=(FONT_FAMILY, 8)).pack(
             side=tk.LEFT, padx=(0, 4)
         )
         self.search_var = tk.StringVar()
@@ -91,16 +102,17 @@ class DashboardView(BaseView):
         tk.Entry(
             ctrl,
             textvariable=self.search_var,
-            width=14,
+            width=16,
             bg=p["bg_input"],
             fg=p["text_primary"],
             insertbackground=p["text_primary"],
             relief=tk.FLAT,
             highlightthickness=1,
             highlightbackground=p["border"],
-        ).pack(side=tk.LEFT, padx=(0, 8), ipady=3)
+            font=(FONT_FAMILY, 8),
+        ).pack(side=tk.LEFT, padx=(0, 8), ipady=4)
 
-        tk.Label(ctrl, text="Level:", bg=p["bg_card"], fg=p["text_secondary"], font=(FONT_FAMILY, 9)).pack(
+        tk.Label(ctrl, text="Level:", bg=p["bg_card"], fg=p["text_secondary"], font=(FONT_FAMILY, 8)).pack(
             side=tk.LEFT, padx=(0, 4)
         )
         self.level_var = tk.StringVar(value="ALL")
@@ -117,20 +129,21 @@ class DashboardView(BaseView):
 
         make_button(
             ctrl, "Inspect Device", self._inspect_selected,
-            p["accent_cyan"], p["btn_dark_text"], padx=10, pady=5, font_size=8,
+            p["bg_card_alt"], p["text_primary"], padx=10, pady=5, font_size=8,
         ).pack(side=tk.LEFT, padx=(0, 6))
         make_button(
             ctrl, "Trust / Untrust", self._toggle_trust_selected,
-            p["accent_green"], p["btn_dark_text"], padx=10, pady=5, font_size=8,
+            p["accent_green"], p["btn_light_text"], padx=10, pady=5, font_size=8,
         ).pack(side=tk.LEFT)
 
         columns = [
-            ("name", "Device Name", 170),
-            ("manufacturer", "Manufacturer", 150),
+            ("port", "Port", 68),
+            ("name", "Device Name", 165),
+            ("manufacturer", "Manufacturer", 145),
             ("vid", "Vendor ID", 72),
             ("pid", "Product ID", 74),
-            ("serial", "Serial Number", 155),
-            ("device_class", "Device Class", 88),
+            ("serial", "Serial Number", 150),
+            ("device_class", "Class", 82),
             ("level", "Level", 72),
             ("trusted", "Trusted", 64),
         ]
@@ -139,15 +152,19 @@ class DashboardView(BaseView):
         )
         table_wrap.pack(fill=tk.BOTH, expand=True)
 
-        # Row 3: Lower panels (Distribution + Recent Feed)
+        # Row 4: Lower panels (Distribution + Live Security Console)
         bottom = tk.Frame(body, bg=p["bg_root"])
         bottom.pack(fill=tk.X)
         bottom.grid_columnconfigure(0, weight=1, uniform="bot")
         bottom.grid_columnconfigure(1, weight=1, uniform="bot")
 
         dist_card = tk.Frame(
-            bottom, bg=p["bg_card"], highlightthickness=1, highlightbackground=p["border"],
-            padx=14, pady=12,
+            bottom,
+            bg=p["bg_card"],
+            highlightthickness=1,
+            highlightbackground=p["border"],
+            padx=14,
+            pady=12,
         )
         dist_card.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
         tk.Label(
@@ -163,13 +180,17 @@ class DashboardView(BaseView):
         self.dist_canvas.bind("<Configure>", lambda _e: self._draw_distribution())
 
         feed_card = tk.Frame(
-            bottom, bg=p["bg_card"], highlightthickness=1, highlightbackground=p["border"],
-            padx=14, pady=12,
+            bottom,
+            bg=p["bg_card"],
+            highlightthickness=1,
+            highlightbackground=p["border"],
+            padx=14,
+            pady=12,
         )
         feed_card.grid(row=0, column=1, sticky="nsew", padx=(7, 0))
         tk.Label(
             feed_card,
-            text="RECENT SECURITY & CONNECTION FEED",
+            text="LIVE SECURITY & CONNECTION CONSOLE",
             bg=p["bg_card"],
             fg=p["text_primary"],
             font=(FONT_FAMILY, 9, "bold"),
@@ -179,8 +200,9 @@ class DashboardView(BaseView):
             feed_card,
             height=5,
             bg=p["bg_input"],
-            fg=p["text_primary"],
+            fg=p["text_secondary"],
             selectbackground=p["bg_row_sel"],
+            selectforeground=p["text_primary"],
             highlightthickness=1,
             highlightbackground=p["border"],
             relief=tk.FLAT,
@@ -189,6 +211,13 @@ class DashboardView(BaseView):
         self.feed_list.pack(fill=tk.BOTH, expand=True)
 
         self._last_dist = {REVIEW_LEVEL_REVIEW: 0, REVIEW_LEVEL_LOW: 0, REVIEW_LEVEL_INFO: 0}
+
+    def _select_device_in_table(self, device: USBDevice) -> None:
+        iid = self._iid_by_instance_key.get(device.instance_key)
+        if iid:
+            self.tree.selection_set(iid)
+            self.tree.focus(iid)
+            self.tree.see(iid)
 
     def _selected_device(self) -> USBDevice | None:
         sel = self.tree.selection()
@@ -211,7 +240,7 @@ class DashboardView(BaseView):
         w = max(220, c.winfo_width())
         rows = [
             ("REVIEW (Inspect)", self._last_dist.get(REVIEW_LEVEL_REVIEW, 0), p["accent_amber"]),
-            ("LOW (Limited)", self._last_dist.get(REVIEW_LEVEL_LOW, 0), p["accent_cyan"]),
+            ("LOW (Limited)", self._last_dist.get(REVIEW_LEVEL_LOW, 0), p["accent_blue"]),
             ("INFO (Normal)", self._last_dist.get(REVIEW_LEVEL_INFO, 0), p["accent_green"]),
         ]
         total = max(1, sum(v for _, v, _ in rows))
@@ -220,18 +249,21 @@ class DashboardView(BaseView):
         bar_max = max(60, w - bar_x - 36)
         for idx, (label, val, color) in enumerate(rows):
             y = 12 + idx * 28
-            c.create_text(0, y + 7, text=label, fill=p["text_secondary"], anchor="w", font=(FONT_FAMILY, 8, "bold"))
-            c.create_rectangle(bar_x, y, bar_x + bar_max, y + 14, fill=p["bg_input"], outline="")
+            c.create_text(0, y + 6, text=label, fill=p["text_secondary"], anchor="w", font=(FONT_FAMILY, 8, "bold"))
+            c.create_rectangle(bar_x, y, bar_x + bar_max, y + 12, fill=p["bg_input"], outline="")
             fill_w = int((val / total) * bar_max) if val > 0 else 0
             if fill_w > 0:
-                c.create_rectangle(bar_x, y, bar_x + fill_w, y + 14, fill=color, outline="")
-            c.create_text(bar_x + bar_max + 10, y + 7, text=str(val), fill=p["text_primary"], anchor="w", font=(FONT_FAMILY, 8, "bold"))
+                c.create_rectangle(bar_x, y, bar_x + fill_w, y + 12, fill=color, outline="")
+            c.create_text(bar_x + bar_max + 10, y + 6, text=str(val), fill=p["text_primary"], anchor="w", font=(FONT_MONO, 8, "bold"))
 
     def refresh(self) -> None:
         connected = self.app.devices.list_connected()
         trusted_fps = self.app.trusted.trusted_fingerprints()
         dist = self.app.devices.review_distribution(connected_only=True)
         self._last_dist = dist
+
+        # Update 8-Port Hardware Map and retrieve consistent port labels
+        port_labels = self.port_map.update_devices(connected, trusted_fps)
 
         self.lbl_connected.configure(text=str(len(connected)))
         self.lbl_events.configure(text=str(self.app.events.count()))
@@ -243,19 +275,23 @@ class DashboardView(BaseView):
 
         self.tree.delete(*self.tree.get_children())
         self._devices_by_iid.clear()
+        self._iid_by_instance_key.clear()
         idx = 0
         for d in connected:
             if lvl_filter != "ALL" and d.review_level.upper() != lvl_filter:
                 continue
-            hay = f"{d.name} {d.manufacturer} {d.vid} {d.pid} {d.serial_number} {d.device_class}".lower()
+            port_label = port_labels.get(d.instance_key, "PORT --")
+            hay = f"{port_label} {d.name} {d.manufacturer} {d.vid} {d.pid} {d.serial_number} {d.device_class}".lower()
             if q and q not in hay:
                 continue
             is_trusted = d.fingerprint in trusted_fps
             tag = "even" if idx % 2 == 0 else "odd"
+            status_tag = "TRUSTED" if is_trusted else d.review_level
             iid = self.tree.insert(
                 "",
                 tk.END,
                 values=(
+                    port_label,
                     d.name,
                     d.manufacturer,
                     d.vid or "----",
@@ -265,9 +301,10 @@ class DashboardView(BaseView):
                     d.review_level,
                     "Yes" if is_trusted else "No",
                 ),
-                tags=(tag, d.review_level),
+                tags=(tag, status_tag),
             )
             self._devices_by_iid[iid] = d
+            self._iid_by_instance_key[d.instance_key] = iid
             idx += 1
 
         self._draw_distribution()

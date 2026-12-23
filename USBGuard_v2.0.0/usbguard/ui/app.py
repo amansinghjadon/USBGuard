@@ -1,4 +1,4 @@
-"""Main USBGuard Tkinter application shell preserving v1.0.0 navigation & workflow."""
+"""Main USBGuard Tkinter application shell with Industrial Graphite & Emerald layout."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from usbguard.storage.repositories import (
 )
 from usbguard.ui.dialogs.device_details import DeviceDetailsDialog
 from usbguard.ui.dialogs.trust_device import TrustDeviceDialog
-from usbguard.ui.theme import FONT_FAMILY, apply_ttk_theme
+from usbguard.ui.theme import FONT_FAMILY, FONT_MONO, apply_ttk_theme
 from usbguard.ui.views.about import AboutView
 from usbguard.ui.views.base import BaseView
 from usbguard.ui.views.connected_devices import ConnectedDevicesView
@@ -37,20 +37,20 @@ from usbguard.ui.views.reports import ReportsView
 from usbguard.ui.views.security_analysis import SecurityAnalysisView
 from usbguard.ui.views.settings import SettingsView
 from usbguard.ui.views.trusted_devices import TrustedDevicesView
-from usbguard.ui.widgets import draw_usb_shield_logo, make_button
+from usbguard.ui.widgets import draw_usb_shield_logo, make_button, set_button_enabled
 
 logger = get_logger("ui")
 
-_NAV_ITEMS: list[tuple[str, str, type[BaseView]]] = [
-    ("dashboard", "Dashboard", DashboardView),
-    ("connected", "Connected Devices", ConnectedDevicesView),
-    ("history", "Device History", DeviceHistoryView),
-    ("trusted", "Trusted Devices", TrustedDevicesView),
-    ("analysis", "Security Analysis", SecurityAnalysisView),
-    ("policy", "Policy & Control", PolicyControlView),
-    ("reports", "Reports", ReportsView),
-    ("settings", "Settings", SettingsView),
-    ("about", "About USB Guard", AboutView),
+_NAV_ITEMS: list[tuple[str, str, str, type[BaseView]]] = [
+    ("dashboard", "⊞", "Dashboard", DashboardView),
+    ("connected", "▣", "Connected Devices", ConnectedDevicesView),
+    ("history", "↺", "Device History", DeviceHistoryView),
+    ("trusted", "✓", "Trusted Devices", TrustedDevicesView),
+    ("analysis", "◈", "Security Analysis", SecurityAnalysisView),
+    ("policy", "≡", "Policy & Control", PolicyControlView),
+    ("reports", "▤", "Reports", ReportsView),
+    ("settings", "⚙", "Settings", SettingsView),
+    ("about", "ⓘ", "About USB Guard", AboutView),
 ]
 
 
@@ -94,11 +94,12 @@ class USBGuardApp(tk.Tk):
         self.palette = apply_ttk_theme(self, self.settings.theme)
         self.title(__window_title__)
         self.configure(bg=self.palette["bg_root"])
-        self.geometry("1120x700")
-        self.minsize(920, 560)
+        self.geometry("1180x720")
+        self.minsize(940, 580)
 
         self._views: dict[str, BaseView] = {}
         self._nav_buttons: dict[str, tk.Button] = {}
+        self._nav_indicators: dict[str, tk.Frame] = {}
         self._current_view_key = "dashboard"
         self._poll_after_id: str | None = None
 
@@ -116,83 +117,131 @@ class USBGuardApp(tk.Tk):
     def _build_shell(self) -> None:
         p = self.palette
 
-        # Clear existing widgets when rebuilding after a theme switch
         for child in self.winfo_children():
             child.destroy()
 
-        # Left sidebar (fixed width)
-        sidebar = tk.Frame(self, bg=p["bg_sidebar"], width=220)
+        # Left sidebar
+        sidebar = tk.Frame(self, bg=p["bg_sidebar"], width=224)
         sidebar.pack(side=tk.LEFT, fill=tk.Y)
         sidebar.pack_propagate(False)
 
         brand = tk.Frame(sidebar, bg=p["bg_sidebar"], padx=16, pady=18)
         brand.pack(fill=tk.X)
-        logo = tk.Canvas(brand, width=38, height=38, bg=p["bg_sidebar"], highlightthickness=0)
+        logo = tk.Canvas(brand, width=36, height=36, bg=p["bg_sidebar"], highlightthickness=0)
         logo.pack(side=tk.LEFT, padx=(0, 10))
-        draw_usb_shield_logo(logo, 38, p)
+        draw_usb_shield_logo(logo, 36, p)
+
         brand_txt = tk.Frame(brand, bg=p["bg_sidebar"])
         brand_txt.pack(side=tk.LEFT, fill=tk.X)
         tk.Label(
-            brand_txt, text=__app_name__, bg=p["bg_sidebar"], fg=p["text_primary"],
-            font=(FONT_FAMILY, 12, "bold"), anchor=tk.W,
+            brand_txt,
+            text=__app_name__,
+            bg=p["bg_sidebar"],
+            fg=p["text_primary"],
+            font=(FONT_FAMILY, 12, "bold"),
+            anchor=tk.W,
         ).pack(fill=tk.X)
         tk.Label(
-            brand_txt, text=__subtitle__, bg=p["bg_sidebar"], fg=p["accent_cyan"],
-            font=(FONT_FAMILY, 7, "bold"), anchor=tk.W,
+            brand_txt,
+            text=f"v{__version__}  •  SECURITY CONSOLE",
+            bg=p["bg_sidebar"],
+            fg=p["text_muted"],
+            font=(FONT_MONO, 7, "bold"),
+            anchor=tk.W,
         ).pack(fill=tk.X)
 
         tk.Frame(sidebar, bg=p["border"], height=1).pack(fill=tk.X, padx=14, pady=(0, 10))
 
         self._nav_buttons.clear()
-        for key, label, _cls in _NAV_ITEMS:
+        self._nav_indicators.clear()
+        for key, icon, label, _cls in _NAV_ITEMS:
+            row = tk.Frame(sidebar, bg=p["bg_sidebar"])
+            row.pack(fill=tk.X, padx=8, pady=2)
+
+            bar = tk.Frame(row, bg=p["bg_sidebar"], width=3)
+            bar.pack(side=tk.LEFT, fill=tk.Y)
+
             btn = tk.Button(
-                sidebar,
-                text=f"   {label}",
+                row,
+                text=f"  {icon}   {label}",
                 command=lambda k=key: self.show_view(k),
                 bg=p["bg_sidebar"],
-                fg=p["text_primary"],
+                fg=p["text_secondary"],
                 activebackground=p["bg_nav_active"],
-                activeforeground=p["accent_cyan"],
+                activeforeground=p["text_primary"],
                 relief=tk.FLAT,
                 bd=0,
                 anchor=tk.W,
-                padx=12,
-                pady=10,
+                padx=8,
+                pady=9,
                 cursor="hand2",
-                font=(FONT_FAMILY, 10, "bold"),
+                font=(FONT_FAMILY, 9, "bold"),
             )
-            btn.pack(fill=tk.X, padx=8, pady=2)
-            self._nav_buttons[key] = btn
+            btn.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
-        # Sidebar footer matching v1.0.0 ("Detector: Windows")
+            def _enter(_e, k=key, b=btn) -> None:
+                if self._current_view_key != k:
+                    b.configure(bg=p["bg_card"], fg=p["text_primary"])
+
+            def _leave(_e, k=key, b=btn) -> None:
+                if self._current_view_key != k:
+                    b.configure(bg=p["bg_sidebar"], fg=p["text_secondary"])
+
+            btn.bind("<Enter>", _enter, add="+")
+            btn.bind("<Leave>", _leave, add="+")
+
+            self._nav_buttons[key] = btn
+            self._nav_indicators[key] = bar
+
+        # Sidebar footer
+        tk.Frame(sidebar, bg=p["border"], height=1).pack(side=tk.BOTTOM, fill=tk.X, padx=14)
         footer = tk.Frame(sidebar, bg=p["bg_sidebar"], padx=16, pady=12)
         footer.pack(side=tk.BOTTOM, fill=tk.X)
         tk.Label(
             footer,
-            text=f"Detector: {self.detector.platform_label}",
+            text=f"DETECTOR: {self.detector.platform_label.upper()}",
             bg=p["bg_sidebar"],
-            fg=p["text_secondary"],
-            font=(FONT_FAMILY, 8),
+            fg=p["text_muted"],
+            font=(FONT_MONO, 7, "bold"),
             anchor=tk.W,
         ).pack(fill=tk.X)
+        tk.Label(
+            footer,
+            text=f"ENGINE: USBGuard v{__version__}",
+            bg=p["bg_sidebar"],
+            fg=p["text_secondary"],
+            font=(FONT_MONO, 7),
+            anchor=tk.W,
+        ).pack(fill=tk.X, pady=(2, 0))
+
+        # Crisp 1px vertical separator between sidebar and workspace
+        tk.Frame(self, bg=p["border"], width=1).pack(side=tk.LEFT, fill=tk.Y)
 
         # Right area: Persistent Header + Active View
         main_area = tk.Frame(self, bg=p["bg_root"])
         main_area.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
-        header = tk.Frame(main_area, bg=p["bg_header"], padx=18, pady=10)
+        header = tk.Frame(main_area, bg=p["bg_header"], padx=20, pady=12)
         header.pack(fill=tk.X)
 
         title_col = tk.Frame(header, bg=p["bg_header"])
         title_col.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.header_title = tk.Label(
-            title_col, text="Dashboard", bg=p["bg_header"], fg=p["text_primary"],
-            font=(FONT_FAMILY, 14, "bold"), anchor=tk.W,
+            title_col,
+            text="Dashboard",
+            bg=p["bg_header"],
+            fg=p["text_primary"],
+            font=(FONT_FAMILY, 14, "bold"),
+            anchor=tk.W,
         )
         self.header_title.pack(fill=tk.X)
         self.header_sub = tk.Label(
-            title_col, text="Overview & live telemetry", bg=p["bg_header"], fg=p["text_secondary"],
-            font=(FONT_FAMILY, 8), anchor=tk.W,
+            title_col,
+            text="Overview & live telemetry",
+            bg=p["bg_header"],
+            fg=p["text_muted"],
+            font=(FONT_FAMILY, 8),
+            anchor=tk.W,
         )
         self.header_sub.pack(fill=tk.X)
 
@@ -203,38 +252,39 @@ class USBGuardApp(tk.Tk):
             controls,
             text=f"Last scan: {self.monitor.last_scan_display}",
             bg=p["bg_header"],
-            fg=p["text_secondary"],
-            font=(FONT_FAMILY, 8),
+            fg=p["text_muted"],
+            font=(FONT_MONO, 8),
         )
-        self.lbl_last_scan.pack(side=tk.LEFT, padx=(0, 10))
+        self.lbl_last_scan.pack(side=tk.LEFT, padx=(0, 12))
 
         self.lbl_status = tk.Label(
             controls,
-            text="• MONITORING PAUSED",
+            text="● MONITORING PAUSED",
             bg=p["accent_amber_bg"],
             fg=p["accent_amber"],
-            font=(FONT_FAMILY, 8, "bold"),
+            highlightthickness=1,
+            highlightbackground=p["accent_amber"],
+            font=(FONT_MONO, 8, "bold"),
             padx=10,
-            pady=5,
+            pady=4,
         )
-        self.lbl_status.pack(side=tk.LEFT, padx=(0, 8))
+        self.lbl_status.pack(side=tk.LEFT, padx=(0, 10))
 
         self.btn_start = make_button(
-            controls, "Start Monitoring", self.start_monitoring,
-            p["accent_green"], p["btn_dark_text"], padx=10, pady=5, font_size=8,
+            controls, "▶ Start", self.start_monitoring,
+            p["accent_green"], p["btn_light_text"], padx=10, pady=5, font_size=8,
         )
         self.btn_start.pack(side=tk.LEFT, padx=(0, 6))
 
         self.btn_stop = make_button(
-            controls, "Stop Monitoring", self.stop_monitoring,
-            p["accent_amber"], p["btn_dark_text"], padx=10, pady=5, font_size=8,
+            controls, "■ Stop", self.stop_monitoring,
+            p["accent_amber"], p["btn_light_text"], padx=10, pady=5, font_size=8,
         )
         self.btn_stop.pack(side=tk.LEFT, padx=(0, 6))
 
-        # Compact label prevents the clipped "...h D" overflow from v1.0.0
         make_button(
-            controls, "Refresh", self.manual_refresh,
-            p["accent_cyan"], p["btn_dark_text"], padx=10, pady=5, font_size=8,
+            controls, "↻ Refresh", self.manual_refresh,
+            p["bg_card_alt"], p["text_primary"], padx=10, pady=5, font_size=8,
         ).pack(side=tk.LEFT)
 
         tk.Frame(main_area, bg=p["border"], height=1).pack(fill=tk.X)
@@ -243,7 +293,7 @@ class USBGuardApp(tk.Tk):
         self.content_host.pack(fill=tk.BOTH, expand=True)
 
         self._views.clear()
-        for key, _label, view_cls in _NAV_ITEMS:
+        for key, _icon, _label, view_cls in _NAV_ITEMS:
             view = view_cls(self.content_host, self)
             view.place(relx=0, rely=0, relwidth=1, relheight=1)
             self._views[key] = view
@@ -254,10 +304,15 @@ class USBGuardApp(tk.Tk):
         self._current_view_key = key
         p = self.palette
         for k, btn in self._nav_buttons.items():
+            bar = self._nav_indicators.get(k)
             if k == key:
                 btn.configure(bg=p["bg_nav_active"], fg=p["accent_cyan"])
+                if bar is not None:
+                    bar.configure(bg=p["accent_cyan"])
             else:
-                btn.configure(bg=p["bg_sidebar"], fg=p["text_primary"])
+                btn.configure(bg=p["bg_sidebar"], fg=p["text_secondary"])
+                if bar is not None:
+                    bar.configure(bg=p["bg_sidebar"])
         view = self._views[key]
         self.header_title.configure(text=view.title)
         self.header_sub.configure(text=view.subtitle)
@@ -285,16 +340,22 @@ class USBGuardApp(tk.Tk):
         p = self.palette
         if self.monitor.is_running:
             self.lbl_status.configure(
-                text="• MONITORING ACTIVE", bg=p["accent_green_bg"], fg=p["accent_green"]
+                text="● MONITORING ACTIVE",
+                bg=p["accent_green_bg"],
+                fg=p["accent_green"],
+                highlightbackground=p["accent_green"],
             )
-            self.btn_start.configure(state=tk.DISABLED)
-            self.btn_stop.configure(state=tk.NORMAL)
+            set_button_enabled(self.btn_start, False, p)
+            set_button_enabled(self.btn_stop, True, p)
         else:
             self.lbl_status.configure(
-                text="• MONITORING PAUSED", bg=p["accent_amber_bg"], fg=p["accent_amber"]
+                text="● MONITORING PAUSED",
+                bg=p["accent_amber_bg"],
+                fg=p["accent_amber"],
+                highlightbackground=p["accent_amber"],
             )
-            self.btn_start.configure(state=tk.NORMAL)
-            self.btn_stop.configure(state=tk.DISABLED)
+            set_button_enabled(self.btn_start, True, p)
+            set_button_enabled(self.btn_stop, False, p)
 
     def _schedule_queue_poll(self) -> None:
         updated = False
