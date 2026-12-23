@@ -7,7 +7,7 @@ import subprocess
 import urllib.request
 from tkinter import messagebox
 
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.0.1"
 GITHUB_USER = "amansinghjadon"
 REPO_NAME = "USBGuard" 
 API_URL = f"https://api.github.com/repos/{GITHUB_USER}/{REPO_NAME}/releases/latest"
