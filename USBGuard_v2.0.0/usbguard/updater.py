@@ -9,7 +9,7 @@ from tkinter import messagebox
 
 APP_VERSION = "2.0.0"
 GITHUB_USER = "amansinghjadon"
-REPO_NAME = "USBGuard_v2.0.0_source--1-"  # Agar repo ka naam change kiya ho to yahan update karein
+REPO_NAME = "USBGuard" 
 API_URL = f"https://api.github.com/repos/{GITHUB_USER}/{REPO_NAME}/releases/latest"
 
 
